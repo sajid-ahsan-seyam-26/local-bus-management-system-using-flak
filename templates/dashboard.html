@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% set title = 'Admin Dashboard | BD Local Bus Management' %}
+
+{% block content %}
+<section class="dashboard-header glass-card">
+    <div>
+        <p class="eyebrow">Admin Control Panel</p>
+        <h1>Local Bus Management Dashboard</h1>
+        <p>Manage Bangladesh local buses, drivers, helpers, routes and passenger booking requests.</p>
+    </div>
+    <div class="clock-box">
+        <span>Current Time</span>
+        <strong id="liveClock">--:--:--</strong>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <div class="stat-card glass-card">
+        <span>Total Buses</span>
+        <strong>{{ total_buses }}</strong>
+    </div>
+    <div class="stat-card glass-card">
+        <span>Available</span>
+        <strong>{{ available_buses }}</strong>
+    </div>
+    <div class="stat-card glass-card">
+        <span>Running</span>
+        <strong>{{ running_buses }}</strong>
+    </div>
+    <div class="stat-card glass-card">
+        <span>Pending Bookings</span>
+        <strong>{{ pending_bookings }}</strong>
+    </div>
+</section>
+
+<section class="dashboard-layout">
+    <div class="glass-card">
+        <div class="section-header">
+            <div>
+                <h2>Bus Fleet</h2>
+                <p class="section-subtitle">Search and update local bus information.</p>
+            </div>
+            <input type="text" id="busSearch" placeholder="Search bus, route, driver..." onkeyup="searchBusTable()" class="search-input">
+        </div>
+
+        <div class="table-wrapper">
+            <table id="busTable">
+                <thead>
+                    <tr>
+                        <th>Bus</th>
+                        <th>Route</th>
+                        <th>Driver</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bus in buses %}
+                    <tr>
+                        <td>
+                            <strong>{{ bus.name }}</strong><br>
+                            <small>{{ bus.plate }}</small>
+                        </td>
+                        <td>{{ bus.route }}<br><small>Fare: ৳{{ bus.fare }}</small></td>
+                        <td>{{ bus.driver }}<br><small>Helper: {{ bus.helper }}</small></td>
+                        <td>{{ bus.location }}</td>
+                        <td><span class="status-badge {{ bus.status|lower }}">{{ bus.status }}</span></td>
+                        <td>
+                            <form action="{{ url_for('update_status', bus_id=bus.id) }}" method="POST" class="inline-form">
+                                <select name="status">
+                                    <option value="Available">Available</option>
+                                    <option value="Running">Running</option>
+                                    <option value="Maintenance">Maintenance</option>
+                                </select>
+                                <button class="small-btn">Update</button>
+                            </form>
+                            <a href="{{ url_for('delete_bus', bus_id=bus.id) }}" class="danger-link" onclick="return confirmDelete()">Delete</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="glass-card add-bus-card">
+        <h2>Add New Bus</h2>
+        <p class="section-subtitle">Add a new Bangladesh local bus to the fleet.</p>
+
+        <form action="{{ url_for('add_bus') }}" method="POST" class="form compact-form">
+            <input type="text" name="name" placeholder="Bus Name: Alif Paribahan" required>
+            <input type="text" name="route" placeholder="Route: Mirpur - Gulistan" required>
+            <input type="text" name="plate" placeholder="Plate: DHAKA-METRO BA-XX-XXXX" required>
+            <input type="text" name="driver" placeholder="Driver Name" required>
+            <input type="text" name="helper" placeholder="Helper Name" required>
+            <div class="form-row">
+                <input type="number" name="seats" placeholder="Seats" required>
+                <input type="number" name="fare" placeholder="Fare" required>
+            </div>
+            <input type="text" name="location" placeholder="Current Location" required>
+            <select name="status" required>
+                <option value="Available">Available</option>
+                <option value="Running">Running</option>
+                <option value="Maintenance">Maintenance</option>
+            </select>
+            <button class="btn primary-btn full-btn">Add Bus</button>
+        </form>
+    </div>
+</section>
+
+<section class="glass-card booking-admin-card">
+    <div class="section-header">
+        <div>
+            <h2>Passenger Booking Requests</h2>
+            <p class="section-subtitle">Assign available buses and manage booking status.</p>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Passenger</th>
+                    <th>Phone</th>
+                    <th>Journey</th>
+                    <th>Seats</th>
+                    <th>Assigned Bus</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in bookings %}
+                <tr>
+                    <td><strong>{{ booking.passenger }}</strong></td>
+                    <td>{{ booking.phone }}</td>
+                    <td>{{ booking.from_place }} → {{ booking.to_place }}<br><small>{{ booking.route }}</small></td>
+                    <td>{{ booking.seats }}</td>
+                    <td>{{ booking.assigned_bus }}</td>
+                    <td><span class="status-badge {{ booking.status|lower }}">{{ booking.status }}</span></td>
+                    <td>
+                        {% if booking.status == 'Pending' %}
+                        <form action="{{ url_for('assign_bus', booking_id=booking.id) }}" method="POST" class="inline-form">
+                            <select name="bus_id" required>
+                                <option value="">Select Bus</option>
+                                {% for bus in buses %}
+                                    {% if bus.status == 'Available' %}
+                                        <option value="{{ bus.id }}">{{ bus.name }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                            <button class="small-btn">Assign</button>
+                        </form>
+                        {% endif %}
+                        {% if booking.status != 'Completed' %}
+                            <a href="{{ url_for('complete_booking', booking_id=booking.id) }}" class="success-link">Complete</a>
+                        {% endif %}
+                        {% if booking.status != 'Cancelled' %}
+                            <a href="{{ url_for('cancel_booking', booking_id=booking.id) }}" class="danger-link">Cancel</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

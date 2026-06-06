@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% set title = 'Home | BD Local Bus Management' %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="hero-text">
+        <p class="eyebrow">Bangladesh Local Bus Service</p>
+        <h1>Manage Tickets, Routes & Local Buses Professionally</h1>
+        <p class="hero-description">
+            A simple Flask-based local bus management website made for Bangladesh perspective.
+            Passengers can request tickets and admins can manage buses, routes, drivers and bookings.
+        </p>
+        <div class="hero-buttons">
+            <a href="#bookingForm" class="btn primary-btn">Book Local Bus</a>
+            <a href="{{ url_for('dashboard') }}" class="btn secondary-btn">Open Dashboard</a>
+        </div>
+    </div>
+
+    <div class="hero-card glass-card">
+        <h3>Live System Summary</h3>
+        <div class="mini-stat">
+            <span>Total Buses</span>
+            <strong>{{ buses|length }}</strong>
+        </div>
+        <div class="mini-stat">
+            <span>Available Buses</span>
+            <strong>{{ buses|selectattr('status', 'equalto', 'Available')|list|length }}</strong>
+        </div>
+        <div class="mini-stat">
+            <span>Total Booking Requests</span>
+            <strong>{{ bookings|length }}</strong>
+        </div>
+        <p class="small-note">Popular buses: Victor Classic, Shikor, Raida, Anabil, Turag</p>
+    </div>
+</section>
+
+<section class="content-grid">
+    <div class="booking-card glass-card" id="bookingForm">
+        <h2>Passenger Ticket Request</h2>
+        <p class="section-subtitle">Fill out the form to request a local bus ticket.</p>
+
+        <form method="POST" action="{{ url_for('index') }}" class="form" onsubmit="return validateBookingForm()">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Passenger Name</label>
+                    <input type="text" name="passenger" id="passenger" placeholder="Example: Md. Hasan" required>
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="text" name="phone" id="phone" placeholder="Example: 017XXXXXXXX" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>From</label>
+                    <input type="text" name="from_place" id="from_place" placeholder="Example: Mirpur 10" required>
+                </div>
+                <div class="form-group">
+                    <label>To</label>
+                    <input type="text" name="to_place" id="to_place" placeholder="Example: Motijheel" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Select Route</label>
+                    <select name="route" id="route" onchange="calculateFare()" required>
+                        <option value="">-- Choose Route --</option>
+                        {% for route in routes %}
+                            <option value="{{ route.name }}" data-fare="{{ route.fare }}">{{ route.name }} - ৳{{ route.fare }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Number of Seats</label>
+                    <input type="number" name="seats" id="seats" min="1" max="6" value="1" onchange="calculateFare()" required>
+                </div>
+            </div>
+
+            <div class="fare-box">
+                <span>Estimated Fare</span>
+                <strong id="fareAmount">৳0</strong>
+            </div>
+
+            <button type="submit" class="btn primary-btn full-btn">Submit Ticket Request</button>
+        </form>
+    </div>
+
+    <div class="glass-card bus-list-card">
+        <h2>Available Local Buses</h2>
+        <p class="section-subtitle">Current buses in the management system.</p>
+
+        {% for bus in buses %}
+        <div class="bus-item">
+            <div>
+                <h3>{{ bus.name }}</h3>
+                <p>{{ bus.route }}</p>
+                <span>{{ bus.plate }}</span>
+            </div>
+            <div class="status-badge {{ bus.status|lower }}">{{ bus.status }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

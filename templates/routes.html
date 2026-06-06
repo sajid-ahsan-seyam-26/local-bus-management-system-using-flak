@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% set title = 'Routes | BD Local Bus Management' %}
+
+{% block content %}
+<section class="page-title glass-card">
+    <p class="eyebrow">Dhaka Local Bus Routes</p>
+    <h1>Popular Local Bus Routes in Bangladesh</h1>
+    <p>Route, fare and stop information for common Dhaka local bus services.</p>
+</section>
+
+<section class="route-grid">
+    {% for route in routes %}
+    <div class="route-card glass-card">
+        <div class="route-icon">🚌</div>
+        <h2>{{ route.name }}</h2>
+        <p>{{ route.stops }}</p>
+        <div class="route-footer">
+            <span>Estimated Fare</span>
+            <strong>৳{{ route.fare }}</strong>
+        </div>
+    </div>
+    {% endfor %}
+</section>
+
+<section class="glass-card">
+    <h2>Route Wise Bus List</h2>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Bus Name</th>
+                    <th>Route</th>
+                    <th>Fare</th>
+                    <th>Current Location</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bus in buses %}
+                <tr>
+                    <td><strong>{{ bus.name }}</strong></td>
+                    <td>{{ bus.route }}</td>
+                    <td>৳{{ bus.fare }}</td>
+                    <td>{{ bus.location }}</td>
+                    <td><span class="status-badge {{ bus.status|lower }}">{{ bus.status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
